@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* DO EAT palette — forest green + sage (from the brand mock-up). */
+@theme {
+  --color-bg: #0b2a20;
+  --color-panel: #10372b;
+  --color-panel2: #174636;
+  --color-line: #245444;
+  --color-ink: #f3f1e8;
+  --color-muted: #a9b49f;
+  --color-sage: #bfc3a6;
+  --color-sage-ink: #dde0cc;
+  --color-cream: #f3efe4;
+  --color-green: #5ccb8a;
+  --color-yellow: #e8c25a;
+  --color-red: #f07a6a;
+  --color-blue: #6ba8e8;
+  --color-purple: #b59ae8;
+  --color-orange: #f2a05a;
+
+  --font-sans: var(--font-inter), -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: Georgia, "Times New Roman", serif;
+
+  --animate-in: de-in 0.22s ease-out;
+  --animate-soft-pulse: de-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes de-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes de-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+html { color-scheme: dark; }
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.tnum { font-variant-numeric: tabular-nums; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 8px; }
+input, select, textarea { font-family: inherit; }

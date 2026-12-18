@@ -1,0 +1,24 @@
+import type { Metadata, Viewport } from "next";
+import { Inter } from "next/font/google";
+import "./globals.css";
+
+const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
+
+export const metadata: Metadata = {
+  title: { default: "DO eat", template: "%s · DO eat" },
+  description: "Come lo que quieras, si sabes cómo. #HazloconDOeat",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#0b2a20",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="es-MX" className={`${inter.variable} h-full`}>
+      <body className="min-h-full">{children}</body>
+    </html>
+  );
+}
