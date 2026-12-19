@@ -43,7 +43,7 @@ function Sidebar({ path }: { path: string | null }) {
 function BottomBar({ path }: { path: string | null }) {
   const items = [...SECTIONS.filter((s) => s.bar), { href: "/mas", short: "Más", icon: MoreHorizontal }];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+    <nav className="print-hide fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-panel/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
       {items.map(({ href, short, icon: Icon }) => {
         const on = path !== null && (href === "/mas"
           ? under(path, "/mas") || MORE.some((m) => under(path, m.href))
@@ -68,7 +68,7 @@ function ActiveBottomBar() { return <BottomBar path={usePathname()} />; }
 export function ClientChrome({ header, footer, children }: { header: ReactNode; footer: ReactNode; children: ReactNode }) {
   return (
     <div className="flex min-h-screen bg-bg text-ink">
-      <aside className="sticky top-0 hidden h-screen w-[236px] shrink-0 overflow-auto border-r border-line bg-panel lg:block">
+      <aside className="print-hide sticky top-0 hidden h-screen w-[236px] shrink-0 overflow-auto border-r border-line bg-panel lg:block">
         <div className="flex h-full flex-col px-3 py-4">
           <div className="px-2 pb-4"><DoEatMark scale={0.85} /></div>
           <Suspense fallback={<Sidebar path={null} />}><ActiveSidebar /></Suspense>
@@ -76,7 +76,7 @@ export function ClientChrome({ header, footer, children }: { header: ReactNode; 
         </div>
       </aside>
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-bg/95 px-4 py-2.5 backdrop-blur sm:px-5">
+        <header className="print-hide sticky top-0 z-20 flex items-center gap-3 border-b border-line bg-bg/95 px-4 py-2.5 backdrop-blur sm:px-5">
           <div className="lg:hidden"><DoEatMark scale={0.6} /></div>
           {header}
         </header>

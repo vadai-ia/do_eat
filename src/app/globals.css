@@ -45,3 +45,13 @@ body {
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 8px; }
 input, select, textarea { font-family: inherit; }
+
+/* Print (e.g. the user guide saved as PDF for Materiales): light paper colors, no app chrome. */
+@media print {
+  :root {
+    --color-bg: #ffffff; --color-panel: #ffffff; --color-panel2: #f1f3ec; --color-line: #cfd6c8;
+    --color-ink: #14241d; --color-muted: #4b5a50; --color-sage: #3f5a47; --color-sage-ink: #2c4234;
+  }
+  html { color-scheme: light; }
+  .print-hide { display: none !important; }
+}

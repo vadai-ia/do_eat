@@ -90,3 +90,13 @@ export function scanText(day: Day, rawText: string, foods: FoodRow[], rules: Rul
   }
   return v;
 }
+
+/**
+ * Group wall post ("qué comí"): every picked food must belong to `day`, and the free text plus the picked
+ * names are scanned. Any violation blocks the post (decision 2026-12-18).
+ */
+export function validatePost(input: { day: Day; foodIds: string[]; text: string; foods: FoodRow[]; rules: RuleRow[] }): Violation[] {
+  const names = input.foodIds.map((id) => input.foods.find((f) => f.id === id)?.name ?? "").join("\n");
+  const v = [...checkFoodIds(input.day, input.foodIds, input.foods), ...scanText(input.day, `${input.text}\n${names}`, input.foods, input.rules)];
+  return v.filter((x, i) => v.findIndex((y) => y.message === x.message) === i);
+}

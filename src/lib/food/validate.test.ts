@@ -1,7 +1,7 @@
 // Run: npm test  (uses the real parsed FOOD_LIST.md and the seeded rules text)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validateAnswer, validateRecipe, type FoodRow, type RuleRow } from "./validate.ts";
+import { validateAnswer, validatePost, validateRecipe, type FoodRow, type RuleRow } from "./validate.ts";
 import { parseFoodList } from "../../../scripts/food-list.mjs";
 
 const parsed = parseFoodList() as { foods: { day_type: "A" | "B"; section: string; name: string }[] };
@@ -11,6 +11,8 @@ const rules: RuleRow[] = [
   { day_type: "B", kind: "forbidden_term", term: "mozzarella", message_es: "El queso mozzarella no está permitido.", is_active: true },
   { day_type: "B", kind: "forbidden_term", term: "panela", message_es: "El queso panela no está permitido.", is_active: true },
   { day_type: "B", kind: "forbidden_term", term: "__fruit_day_a__", message_es: "En Día B no va fruta.", is_active: true },
+  { day_type: "B", kind: "forbidden_term", term: "carnitas", message_es: "Carnitas no están permitidas.", is_active: true },
+  { day_type: "B", kind: "forbidden_term", term: "cochinita", message_es: "Cochinita no está permitida.", is_active: true },
 ];
 const id = (day: "A" | "B", name: string) => {
   const f = foods.find((x) => x.day_type === day && x.name === name);
@@ -70,4 +72,40 @@ test("chat: recommending a food of the other day or a DON'T is rejected", () => 
 test("Cebolla cruda is fine, Cebolla cocida is not", () => {
   assert.deepEqual(run("A", [["A", "Cebolla cruda"]], "cebolla cruda picada"), []);
   assert.ok(run("A", [["A", "Cebolla cruda"]], "cebolla cocida").some((v) => v.code === "dont_text"));
+});
+
+test("rejects carnitas and cochinita on Day B", () => {
+  assert.ok(run("B", [["B", "Huevos"]], "Tacos de carnitas").some((v) => v.code === "forbidden"));
+  assert.ok(run("B", [["B", "Huevos"]], "con cochinita pibil").some((v) => v.code === "forbidden"));
+});
+
+const post = (day: "A" | "B", names: [("A" | "B"), string][], text = "") =>
+  validatePost({ day, foodIds: names.map(([d, n]) => id(d, n)), text, foods, rules });
+
+test("wall: a valid Day A post passes", () => {
+  assert.deepEqual(post("A", [["A", "Pechuga de Pollo"], ["A", "Mango"]], "¡Comida lista!"), []);
+});
+
+test("wall: a valid Day B post passes", () => {
+  assert.deepEqual(post("B", [["B", "Huevos"]], "Desayuno de hoy"), []);
+});
+
+test("wall: a food from the other day blocks the post", () => {
+  assert.ok(post("A", [["B", "Tocino"]]).some((v) => v.code === "wrong_day"));
+  assert.ok(post("B", [["A", "Mango"]]).some((v) => v.code === "wrong_day"));
+});
+
+test("wall: forbidden foods in the text block the post", () => {
+  assert.ok(post("A", [["A", "Espinacas"]], "con un poco de salmón").some((v) => v.code === "forbidden"));
+  assert.ok(post("B", [], "huevos con aguacate").some((v) => v.code === "dont_text"));
+  assert.ok(post("B", [], "y de postre papaya").some((v) => v.code === "fruit_on_b"));
+});
+
+test("wall: an unknown food id blocks the post", () => {
+  assert.ok(validatePost({ day: "A", foodIds: ["no-existe"], text: "", foods, rules }).some((v) => v.code === "unknown_food"));
+});
+
+test("wall: repeated violations are reported once", () => {
+  const v = post("A", [["A", "Espinacas"]], "salmón y más salmón");
+  assert.equal(v.filter((x) => x.code === "forbidden").length, 1);
 });

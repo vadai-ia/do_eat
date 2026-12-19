@@ -89,3 +89,17 @@ Format:
 
 ## 2026-12-09 — React resets uncontrolled fields after a form action
 - Note: with `useActionState`, React 19 resets uncontrolled inputs when the action finishes, so the chosen day and a failed question would be lost. The chat and recipe forms use controlled inputs.
+## 2026-12-18 — Lint: resetting a form in useEffect
+- Symptom: `react-hooks/set-state-in-effect` on `useEffect(() => { if (state.ok) setBody(""); }, [state.ok])` in the wall forms.
+- Fix: adjust state during render: keep the last seen `state.ok` in state and reset the fields when it changes.
+- Prevention: to clear a controlled form after a successful action, compare against the previous result during render, not in an effect.
+
+## 2026-12-18 — Lint: `Date.now()` in a Server Component
+- Symptom: `react-hooks/purity` "Cannot call impure function during render" for `const nowMs = Date.now()` in `admin/grupos/[id]/page.tsx`.
+- Fix: the clock is read inside the helper (`pollOpen()` in `components/poll-results.tsx`), which only runs at request time (after `connection()`).
+- Prevention: read the clock in helpers, not in the component body; never at module level (see 2026-12-07).
+
+## 2026-12-18 — tsc: new route missing from `PageProps`
+- Symptom: `Type '"/mas/proveedores"' does not satisfy the constraint 'AppRoutes'` right after creating the page.
+- Cause: route types are generated; they don't know a new route until `next build`/`next dev` runs.
+- Fix: `npx next typegen` (or run the build).

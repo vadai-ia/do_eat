@@ -1,13 +1,13 @@
 -- DEV ONLY: test client account to try the client app (/inicio).
 -- Run in Supabase → SQL Editor (runs as postgres, bypasses RLS). Safe to run again: it updates instead of duplicating.
---   Email:    cliente@cliente.com
---   Password: Cliente123!   (change it below if you want)
+--   Email:    cliente@doeat.com
+--   Password: 12345678   (dev only)
 -- Access: has_access() needs a payment, a subscription or manual_access_until; this sets manual_access_until = today + 90 days.
 
 do $$
 declare
-  v_email text := 'cliente@cliente.com';
-  v_password text := 'Cliente123!';
+  v_email text := 'cliente@doeat.com';
+  v_password text := '12345678';
   v_name text := 'Cliente de prueba';
   v_id uuid;
   v_group uuid;
@@ -55,4 +55,4 @@ end $$;
 -- Check:
 select p.id, p.email, p.full_name, p.role, p.is_active, p.plan_type, p.manual_access_until,
        (select string_agg(g.code, ', ') from public.group_members m join public.groups g on g.id = m.group_id where m.user_id = p.id) as grupos
-from public.profiles p where p.email = 'cliente@cliente.com';
+from public.profiles p where p.email = 'cliente@doeat.com';

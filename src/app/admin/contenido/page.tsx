@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Check, Plus, Pencil, Save, X, FileText, Link2 } from "lucide-react";
 import { adminDb } from "../_lib/server";
-import { createRecipe, reviewCompletion, saveChallenge, saveMaterial, saveReward, setRecipeStatus } from "./actions";
+import { createRecipe, deleteGuideSection, dismissReports, saveGuideSection, saveProvider, hideComment, hidePost, reviewCompletion, saveChallenge, saveMaterial, saveReward, setRecipeStatus } from "./actions";
 import { Badge, Card, CardTitle, Checkbox, DayBadge, Empty, Field, Input, SectionTitle, Select, TabLinks, Table, Textarea } from "@/components/ui";
 import { ConfirmSubmit, Submit } from "@/components/form-bits";
 import { CardHeader, ModalActions, ModalButton } from "@/components/modal";
@@ -19,11 +19,12 @@ const SOURCE: Record<string, string> = { admin: "Admin", ai: "IA", community: "C
 export default async function ContenidoPage({ searchParams }: PageProps<"/admin/contenido">) {
   const { db } = await adminDb();
   const sp = await searchParams;
-  const tab = ["revision", "retos", "recompensas", "materiales"].includes(String(sp.tab)) ? String(sp.tab) : "recetas";
+  const tab = ["revision", "muro", "retos", "recompensas", "materiales", "proveedores", "manual"].includes(String(sp.tab)) ? String(sp.tab) : "recetas";
 
-  const [pendingRecipes, pendingCompletions] = await Promise.all([
+  const [pendingRecipes, pendingCompletions, openReports] = await Promise.all([
     db.from("recipes").select("id", { count: "exact", head: true }).eq("status", "pending_review"),
     db.from("challenge_completions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    db.from("post_reports").select("id", { count: "exact", head: true }).is("resolved_at", null),
   ]);
 
   return (
@@ -61,16 +62,22 @@ export default async function ContenidoPage({ searchParams }: PageProps<"/admin/
       <TabLinks value={tab} tabs={[
         { id: "recetas", label: "Recetas", href: "/admin/contenido" },
         { id: "revision", label: "Por revisar", href: "/admin/contenido?tab=revision", count: (pendingRecipes.count ?? 0) + (pendingCompletions.count ?? 0) },
+        { id: "muro", label: "Muro", href: "/admin/contenido?tab=muro", count: openReports.count ?? 0 },
         { id: "retos", label: "Retos", href: "/admin/contenido?tab=retos" },
         { id: "recompensas", label: "Recompensas", href: "/admin/contenido?tab=recompensas" },
         { id: "materiales", label: "Materiales", href: "/admin/contenido?tab=materiales" },
+        { id: "proveedores", label: "Proveedores", href: "/admin/contenido?tab=proveedores" },
+        { id: "manual", label: "Manual de uso", href: "/admin/contenido?tab=manual" },
       ]} />
       <div className="mt-3">
         {tab === "recetas" && <Recetas db={db} />}
         {tab === "revision" && <Revision db={db} />}
+        {tab === "muro" && <Muro db={db} />}
         {tab === "retos" && <Retos db={db} />}
         {tab === "recompensas" && <Recompensas db={db} />}
         {tab === "materiales" && <Materiales db={db} />}
+        {tab === "proveedores" && <Proveedores db={db} />}
+        {tab === "manual" && <Manual db={db} />}
       </div>
     </div>
   );
@@ -342,5 +349,204 @@ function MaterialForm({ m, groups }: { m?: MaterialRow; groups: GroupOption[] })
       <Checkbox name="is_published" label="Publicado" defaultChecked={m?.is_published ?? false} />
       <ModalActions><Submit icon={m ? <Save /> : <Plus />}>{m ? "Guardar" : "Crear material"}</Submit></ModalActions>
     </form>
+  );
+}
+
+type WallPost = {
+  id: string; body: string | null; ate_text: string | null; day_type: "A" | "B" | null; created_at: string; author_id: string;
+  groups: { name: string; code: string | null } | null; profiles: { full_name: string } | null;
+};
+
+/** Group wall moderation: open reports first, then the latest posts of every group. */
+async function Muro({ db }: { db: Db }) {
+  const sel = "id, body, ate_text, day_type, created_at, author_id, groups(name, code), profiles!posts_author_id_fkey(full_name)";
+  const [reports, recent, comments] = await Promise.all([
+    db.from("post_reports").select("post_id, reason, created_at, profiles!post_reports_reporter_id_fkey(full_name)").is("resolved_at", null).order("created_at"),
+    db.from("posts").select(sel).is("deleted_at", null).order("created_at", { ascending: false }).limit(30),
+    db.from("comments").select("id, post_id, body, is_bot, created_at, profiles!comments_author_id_fkey(full_name)").is("deleted_at", null)
+      .order("created_at", { ascending: false }).limit(30),
+  ]);
+  const err = reports.error ?? recent.error ?? comments.error;
+  if (err) throw new Error(err.message);
+
+  type Report = { post_id: string; reason: string | null; created_at: string; profiles: { full_name: string } | null };
+  const byPost = new Map<string, Report[]>();
+  for (const r of (reports.data ?? []) as unknown as Report[]) byPost.set(r.post_id, [...(byPost.get(r.post_id) ?? []), r]);
+  const reportedIds = [...byPost.keys()];
+  const { data: reported, error: rErr } = reportedIds.length
+    ? await db.from("posts").select(sel).in("id", reportedIds)
+    : { data: [], error: null };
+  if (rErr) throw new Error(rErr.message);
+
+  const postLine = (p: WallPost) => (
+    <>
+      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
+        <b className="text-ink">{p.profiles?.full_name ?? "—"}</b> · {p.groups?.code ?? p.groups?.name ?? "—"} · {fechaCorta(p.created_at)}
+        {p.day_type && <DayBadge day={p.day_type} />}
+      </div>
+      {p.body && <p className="mt-0.5 whitespace-pre-line">{p.body}</p>}
+      {p.ate_text && <p className="mt-0.5"><span className="text-muted">Comí: </span>{p.ate_text}</p>}
+    </>
+  );
+  const hideBtn = (id: string) => (
+    <form action={hidePost}><input type="hidden" name="post_id" value={id} />
+      <ConfirmSubmit small kind="danger" icon={<X />} pendingText="…" message="¿Ocultar esta publicación para todo el grupo?">Ocultar</ConfirmSubmit></form>
+  );
+
+  return (
+    <div className="grid gap-3.5 lg:grid-cols-2">
+      <Card>
+        <CardTitle>Reportes abiertos</CardTitle>
+        {(reported ?? []).length === 0 && <Empty>Sin reportes 🙌</Empty>}
+        {((reported ?? []) as unknown as (WallPost & { deleted_at?: string })[]).map((p) => (
+          <div key={p.id} className="border-t border-line py-2.5 text-[13px]">
+            {postLine(p)}
+            <ul className="mt-1.5 space-y-0.5 text-xs">
+              {(byPost.get(p.id) ?? []).map((r, i) => (
+                <li key={i} className="text-red">Reportó {r.profiles?.full_name ?? "—"}{r.reason ? `: «${r.reason}»` : ""}</li>
+              ))}
+            </ul>
+            <div className="mt-2 flex gap-1.5">
+              {hideBtn(p.id)}
+              <form action={dismissReports}><input type="hidden" name="post_id" value={p.id} />
+                <Submit small kind="ghost" icon={<Check />} pendingText="…">Dejarla</Submit></form>
+            </div>
+          </div>
+        ))}
+      </Card>
+      <div className="space-y-3.5">
+        <Card>
+          <CardTitle>Publicaciones recientes</CardTitle>
+          {(recent.data ?? []).length === 0 && <Empty>Aún no hay publicaciones.</Empty>}
+          {((recent.data ?? []) as unknown as WallPost[]).map((p) => (
+            <div key={p.id} className="flex items-start justify-between gap-2 border-t border-line py-2.5 text-[13px]">
+              <div className="min-w-0">{postLine(p)}</div>
+              {hideBtn(p.id)}
+            </div>
+          ))}
+        </Card>
+        <Card>
+          <CardTitle>Comentarios recientes</CardTitle>
+          {(comments.data ?? []).length === 0 && <Empty>Aún no hay comentarios.</Empty>}
+          {((comments.data ?? []) as unknown as { id: string; body: string; is_bot: boolean; created_at: string; profiles: { full_name: string } | null }[]).map((c) => (
+            <div key={c.id} className="flex items-start justify-between gap-2 border-t border-line py-2 text-[13px]">
+              <div className="min-w-0">
+                <div className="text-xs text-muted"><b className="text-ink">{c.is_bot ? "Bot" : c.profiles?.full_name ?? "—"}</b> · {fechaCorta(c.created_at)}</div>
+                <p className="whitespace-pre-line">{c.body}</p>
+              </div>
+              <form action={hideComment}><input type="hidden" name="comment_id" value={c.id} />
+                <ConfirmSubmit small kind="ghost" icon={<X />} pendingText="…" message="¿Ocultar este comentario?">Ocultar</ConfirmSubmit></form>
+            </div>
+          ))}
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+/** User guide shown in the client app (Más → Cómo usar DO EAT). Plain text; lines starting with "- " are bullets. */
+async function Manual({ db }: { db: Db }) {
+  const { data, error } = await db.from("guide_sections").select("id, title, body, sort_order, is_published").order("sort_order");
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as { id: string; title: string; body: string; sort_order: number; is_published: boolean }[];
+  const form = (r?: (typeof rows)[number]) => (
+    <form action={saveGuideSection} className="grid gap-2.5">
+      {r && <input type="hidden" name="id" value={r.id} />}
+      <div className="grid gap-2.5 sm:grid-cols-[1fr_110px]">
+        <Field label="Título"><Input name="title" defaultValue={r?.title} required /></Field>
+        <Field label="Orden"><Input name="sort_order" type="number" defaultValue={r?.sort_order ?? (rows.at(-1)?.sort_order ?? 0) + 10} /></Field>
+      </div>
+      <Field label="Texto" hint="Un párrafo por línea. Las líneas que empiezan con «- » se ven como lista.">
+        <Textarea name="body" rows={8} defaultValue={r?.body} />
+      </Field>
+      <Checkbox name="is_published" label="Publicada (visible para los clientes)" defaultChecked={r?.is_published ?? true} />
+      <div className="flex gap-2"><Submit small icon={<Save />}>Guardar</Submit></div>
+    </form>
+  );
+  return (
+    <div className="space-y-3.5">
+      <Card>
+        <p className="text-[13px] text-muted">
+          Los clientes lo ven en <b className="text-ink">Más → Cómo usar DO EAT</b>.{" "}
+          <Link href="/mas/guia" className="font-bold text-sage hover:text-sage-ink">Ver como cliente</Link>.
+          Para el PDF de Materiales: abre esa página, toca «Descargar PDF», guárdalo y súbelo en la pestaña Materiales.
+        </p>
+      </Card>
+      {rows.map((r) => (
+        <Card key={r.id}>
+          <details>
+            <summary className="flex cursor-pointer items-center gap-2 text-[14px] font-extrabold">
+              <span className="tnum text-xs text-muted">{r.sort_order}</span> {r.title}
+              {!r.is_published && <Badge tone="muted">Oculta</Badge>}
+              <Pencil size={14} className="ml-auto text-muted" />
+            </summary>
+            <div className="mt-3 space-y-2">
+              {form(r)}
+              <form action={deleteGuideSection}><input type="hidden" name="id" value={r.id} />
+                <ConfirmSubmit small kind="ghost" icon={<X />} pendingText="…" message="¿Borrar esta sección del manual?">Borrar sección</ConfirmSubmit></form>
+            </div>
+          </details>
+        </Card>
+      ))}
+      <Card>
+        <CardTitle>Nueva sección</CardTitle>
+        {form()}
+      </Card>
+    </div>
+  );
+}
+
+type Provider = {
+  id: string; kind: "cocina" | "ejercicio"; name: string; description: string | null; phone: string | null; website: string | null;
+  instagram: string | null; city: string | null; discount_text: string | null; logo_path: string | null; is_active: boolean; sort_order: number;
+};
+
+/** Providers directory (kitchen / exercise) shown to clients in Más → Proveedores. */
+async function Proveedores({ db }: { db: Db }) {
+  const { data, error } = await db.from("providers").select("*").order("kind").order("sort_order").order("name");
+  if (error) throw new Error(error.message);
+  const rows = (data ?? []) as Provider[];
+  const fields = (p?: Provider) => (
+    <form action={saveProvider} className="grid gap-3 sm:grid-cols-2">
+      {p && <input type="hidden" name="id" value={p.id} />}
+      <Field label="Nombre"><Input name="name" defaultValue={p?.name} required /></Field>
+      <Field label="Tipo">
+        <Select name="kind" defaultValue={p?.kind ?? "cocina"}><option value="cocina">Cocina</option><option value="ejercicio">Ejercicio</option></Select>
+      </Field>
+      <Field label="Descripción" className="sm:col-span-2"><Textarea name="description" rows={3} defaultValue={p?.description ?? ""} /></Field>
+      <Field label="WhatsApp / teléfono"><Input name="phone" defaultValue={p?.phone ?? ""} inputMode="tel" /></Field>
+      <Field label="Ciudad / zona"><Input name="city" defaultValue={p?.city ?? ""} /></Field>
+      <Field label="Sitio web"><Input name="website" defaultValue={p?.website ?? ""} placeholder="https://…" /></Field>
+      <Field label="Instagram"><Input name="instagram" defaultValue={p?.instagram ?? ""} placeholder="@usuario" /></Field>
+      <Field label="Descuento DO EAT" className="sm:col-span-2"><Input name="discount_text" defaultValue={p?.discount_text ?? ""} placeholder="10% con el código DOEAT" /></Field>
+      <Field label="Logo o foto" hint={p?.logo_path ? "Ya tiene logo; sube otro para cambiarlo." : "JPG, PNG, WEBP o SVG."}><Input name="logo" type="file" accept="image/*" /></Field>
+      <Field label="Orden"><Input name="sort_order" type="number" defaultValue={p?.sort_order ?? 0} /></Field>
+      <Checkbox name="is_active" label="Visible para los clientes" defaultChecked={p?.is_active ?? true} />
+      <ModalActions><Submit icon={<Save />}>Guardar</Submit></ModalActions>
+    </form>
+  );
+  return (
+    <Card pad={false}>
+      <div className="flex flex-wrap items-center justify-between gap-2 p-4 pb-2">
+        <span className="text-[13px] text-muted">Los clientes los ven en <b className="text-ink">Más → Proveedores</b>.</span>
+        <ModalButton label="Nuevo proveedor" icon={<Plus />} kind="soft" small wide title="Nuevo proveedor">{fields()}</ModalButton>
+      </div>
+      {rows.length === 0 ? <Empty>Aún no hay proveedores.</Empty> : (
+        <Table head={["Proveedor", "Tipo", "Ciudad", "Descuento", "Estado", ""]} minWidth={700}>
+          {rows.map((p) => (
+            <tr key={p.id}>
+              <td><b>{p.name}</b>{p.phone && <div className="text-xs text-muted">{p.phone}</div>}</td>
+              <td>{p.kind === "cocina" ? "Cocina" : "Ejercicio"}</td>
+              <td className="text-muted">{p.city ?? "—"}</td>
+              <td className="text-muted">{p.discount_text ?? "—"}</td>
+              <td>{p.is_active ? <Badge tone="green">Visible</Badge> : <Badge>Oculto</Badge>}</td>
+              <td className="text-right">
+                <ModalButton label="Editar" icon={<Pencil />} kind="ghost" small wide title={`Editar ${p.name}`}>{fields(p)}</ModalButton>
+              </td>
+            </tr>
+          ))}
+        </Table>
+      )}
+    </Card>
   );
 }

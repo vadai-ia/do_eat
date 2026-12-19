@@ -17,6 +17,8 @@ Hard deletes: **never** on `profiles`/`auth.users`. Other admin deletes are list
 | posts | R/U/D all (moderation) | C/R grp, U/D own (soft) | grp; insert requires `author_id = auth.uid()` |
 | post_media | R/D all | C own post, R grp | via parent post |
 | comments | R/D all; C as bot (server) | C/R grp, U/D own | via parent post; `is_bot` only settable by service role |
+| post_foods | CRUD | C own post, R grp | via parent post |
+| post_reports | CRUD (resolve) | C on a group post that is not theirs, R own | `reporter_id = auth.uid()`; resolving is admin only |
 | recipes | CRUD | R published; C community (status `pending_review`, OQ-D4); R own AI recipes | `status='published' or author_id = auth.uid()` |
 | recipe_ingredients | CRUD | R via parent | via parent |
 | recipe_favorites | R | CRD own | own |
@@ -35,6 +37,12 @@ Hard deletes: **never** on `profiles`/`auth.users`. Other admin deletes are list
 | reward_redemptions | RU | C/R own | own |
 | materials | CRUD | R published & in audience | audience predicate |
 | inbody_entries | CRUD | R own | own |
+| weight_logs | CRUD | C/R/D own (self-logged weight) | `user_id = auth.uid() and has_access()` |
+| shopping_recipes / shopping_checks | CRUD | C/R/D own | `user_id = auth.uid() and has_access()` |
+| guide_sections | CRUD | R published | `is_published and has_access()` |
+| polls / poll_options | CRUD | R grp | `is_group_member(group_id)` |
+| poll_votes | CRUD | R grp; C/U/D own while the poll is open | own + `poll_is_open()` + option belongs to the poll |
+| providers | CRUD | R active | `is_active and has_access()`; logos in private bucket `providers` |
 | notifications | C | R/U own (mark read) | own |
 | plans | CRUD | R active | `is_active` |
 | subscriptions | R (U only via Stripe sync) | R own | own; writes only from webhook (service role) |

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, Clock } from "lucide-react";
 import { clientDb } from "../../_lib/server";
 import { FavoriteButton } from "../favorite-button";
+import { ShoppingButton } from "../shopping-bits";
 import { Badge, Card, CardTitle, DayBadge, Empty } from "@/components/ui";
 
 export const metadata = { title: "Receta" };
@@ -13,10 +14,11 @@ export default async function RecetaDetalle({ params }: PageProps<"/recetas/[id]
   const { id } = await params;
   const { db, user } = await clientDb();
 
-  const [recipe, ings, fav] = await Promise.all([
+  const [recipe, ings, fav, cart] = await Promise.all([
     db.from("recipes").select("id, title, day_type, kind, description, prep_minutes, steps, source, status").eq("id", id).eq("status", "published").maybeSingle(),
     db.from("recipe_ingredients").select("id, quantity_text, sort_order, foods(name)").eq("recipe_id", id).order("sort_order"),
     db.from("recipe_favorites").select("recipe_id").eq("user_id", user.id).eq("recipe_id", id).maybeSingle(),
+    db.from("shopping_recipes").select("recipe_id").eq("user_id", user.id).eq("recipe_id", id).maybeSingle(),
   ]);
   if (recipe.error) throw new Error(recipe.error.message);
   const r = recipe.data as { id: string; title: string; day_type: "A" | "B"; kind: string | null; description: string | null; prep_minutes: number | null; steps: unknown; source: string } | null;
@@ -38,7 +40,10 @@ export default async function RecetaDetalle({ params }: PageProps<"/recetas/[id]
             {r.source === "community" && <Badge tone="purple">De la comunidad</Badge>}
           </div>
         </div>
-        <FavoriteButton recipeId={r.id} on={Boolean(fav.data)} withLabel />
+        <div className="flex flex-col items-end">
+          <FavoriteButton recipeId={r.id} on={Boolean(fav.data)} withLabel />
+          <ShoppingButton recipeId={r.id} on={Boolean(cart.data)} />
+        </div>
       </div>
       {r.description && <p className="text-[14px] text-muted">{r.description}</p>}
 

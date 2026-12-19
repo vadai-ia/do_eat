@@ -21,7 +21,7 @@ function age(birth: string | null) {
 export default async function ClientePage({ params }: PageProps<"/admin/clientes/[id]">) {
   const { id } = await params;
   const { db, user } = await adminDb();
-  const [{ data: p }, { data: inbody }, { data: groups }, { data: payments }, { data: subs }, { data: points }, { data: settings }] = await Promise.all([
+  const [{ data: p }, { data: inbody }, { data: groups }, { data: payments }, { data: subs }, { data: points }, { data: settings }, { data: weights }] = await Promise.all([
     db.from("profiles").select("*").eq("id", id).maybeSingle(),
     db.from("inbody_entries").select("*").eq("user_id", id).order("measured_at", { ascending: false }),
     db.from("group_members").select("groups(id, code, name)").eq("user_id", id),
@@ -29,6 +29,7 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
     db.from("subscriptions").select("id, status, current_period_end, cancel_at_period_end, plans(name)").eq("user_id", id),
     db.from("points_ledger").select("id, delta, reason, created_at").eq("user_id", id).order("created_at", { ascending: false }),
     db.from("app_settings").select("ai_daily_limit_default").single(),
+    db.from("weight_logs").select("logged_at, weight_kg").eq("user_id", id).order("logged_at").limit(200),
   ]);
   if (!p) notFound();
 
@@ -36,7 +37,11 @@ export default async function ClientePage({ params }: PageProps<"/admin/clientes
   const latest = inbody?.[0];
   const first = inbody?.at(-1);
   const years = age(p.birth_date);
-  const chartData = [...(inbody ?? [])].reverse().map((r) => ({ d: fechaCorta(r.measured_at), peso: r.weight_kg, grasa: r.body_fat_pct }));
+  // InBody + weight the client logged at home, oldest first (InBody dates are date-only: anchored at noon).
+  const chartData = [
+    ...(inbody ?? []).map((r) => ({ at: new Date(`${r.measured_at}T12:00:00`).getTime(), d: fechaCorta(r.measured_at), peso: r.weight_kg, grasa: r.body_fat_pct, casa: null })),
+    ...(weights ?? []).map((w) => ({ at: new Date(w.logged_at).getTime(), d: fechaCorta(w.logged_at), peso: null, grasa: null, casa: Number(w.weight_kg) })),
+  ].sort((a, b) => a.at - b.at).map(({ d, peso, grasa, casa }) => ({ d, peso, grasa, casa }));
 
   return (
     <div className="animate-in">

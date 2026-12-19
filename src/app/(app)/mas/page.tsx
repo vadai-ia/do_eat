@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, LogOut, ShieldCheck } from "lucide-react";
+import { BookOpen, ChevronRight, LogOut, ShieldCheck, ShoppingCart, Store } from "lucide-react";
 import { clientDb } from "../_lib/server";
 import { MORE } from "../client-nav";
 import { signOut } from "@/app/login/actions";
@@ -23,6 +23,13 @@ export default async function Mas() {
 
       <Card pad={false} className="divide-y divide-line">
         {MORE.map(({ href, label, icon: Icon }) => (
+          <Link key={href} href={href} className="flex items-center gap-3 px-4 py-3.5 text-[14px] font-semibold hover:bg-panel2">
+            <Icon size={19} className="text-sage" />
+            <span className="flex-1">{label}</span>
+            <ChevronRight size={17} className="text-muted" />
+          </Link>
+        ))}
+        {[{ href: "/recetas/super", label: "Lista del súper", icon: ShoppingCart }, { href: "/mas/proveedores", label: "Proveedores", icon: Store }, { href: "/mas/guia", label: "Cómo usar DO EAT", icon: BookOpen }].map(({ href, label, icon: Icon }) => (
           <Link key={href} href={href} className="flex items-center gap-3 px-4 py-3.5 text-[14px] font-semibold hover:bg-panel2">
             <Icon size={19} className="text-sage" />
             <span className="flex-1">{label}</span>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChefHat, Clock, Sparkles } from "lucide-react";
+import { ChefHat, Clock, ShoppingCart, Sparkles } from "lucide-react";
 import { clientDb } from "../_lib/server";
 import { FavoriteButton } from "./favorite-button";
 import { Badge, BtnLink, Card, DAY, Empty, SectionTitle, TabLinks } from "@/components/ui";
@@ -15,7 +15,10 @@ export default async function Recetas({ searchParams }: PageProps<"/recetas">) {
   const tab: Tab = TABS.includes(sp.tab as Tab) ? (sp.tab as Tab) : "A";
   const { db, user } = await clientDb();
 
-  const { data: favRows, error: fErr } = await db.from("recipe_favorites").select("recipe_id").eq("user_id", user.id);
+  const [{ data: favRows, error: fErr }, cart] = await Promise.all([
+    db.from("recipe_favorites").select("recipe_id").eq("user_id", user.id),
+    db.from("shopping_recipes").select("recipe_id", { count: "exact", head: true }).eq("user_id", user.id),
+  ]);
   if (fErr) throw new Error(fErr.message);
   const favIds = new Set(((favRows ?? []) as { recipe_id: string }[]).map((f) => f.recipe_id));
 
@@ -30,7 +33,12 @@ export default async function Recetas({ searchParams }: PageProps<"/recetas">) {
   return (
     <div className="space-y-3.5">
       <SectionTitle title="Recetas" sub="Todas usan solo alimentos de la lista oficial de su día."
-        right={<BtnLink href="/recetas/ia" small icon={Sparkles}>Crear con IA</BtnLink>} />
+        right={(
+          <div className="flex gap-2">
+            <BtnLink href="/recetas/super" small kind="ghost" icon={ShoppingCart}>Súper{cart.count ? ` (${cart.count})` : ""}</BtnLink>
+            <BtnLink href="/recetas/ia" small icon={Sparkles}>Crear con IA</BtnLink>
+          </div>
+        )} />
       <TabLinks value={tab} tabs={[
         { id: "A", label: "Día A", href: "/recetas" },
         { id: "B", label: "Día B", href: "/recetas?tab=B" },

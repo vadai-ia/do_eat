@@ -115,7 +115,9 @@ Each line is split on `", "` after the `:`; the text is kept verbatim. Ambiguous
 | `group_members` | group_id, user_id, joined_at, PK(group_id, user_id) |
 | `sessions` | group_id (null = all/individual? OQ-C2), title, description, starts_at, ends_at, location_or_url |
 | `posts` | group_id, author_id, body, ate_text ("qué comí"), day_type, deleted_at (author soft-hide) |
-| `post_media` | post_id, storage_path (bucket `wall`, path `{group_id}/{post_id}/…`) |
+| `post_media` | post_id (unique: 1 photo per post), storage_path (bucket `wall`, path `{group_id}/{post_id}.{ext}`) |
+| `post_foods` | post_id, food_id: the foods picked in "qué comí" (all from the post's day; checked by `lib/food/validate.ts`) |
+| `post_reports` | post_id, reporter_id, reason, resolved_at, resolved_by (unique per post + reporter) |
 | `comments` | post_id, author_id null, is_bot bool, body, deleted_at |
 | `post_reactions` | post_id, user_id (only if wanted, OQ-C4) |
 
@@ -165,6 +167,16 @@ Presence = Supabase Realtime Presence on channel `group:{id}` (no table). Wall r
 
 ## Progress
 `inbody_entries`: user_id, measured_at, weight_kg, body_fat_pct, (other InBody metrics, OQ-H1), source_file_path (bucket `inbody`, private), interpretation (admin text), created_by. Home reads the latest row.
+
+`weight_logs`: user_id, logged_at, weight_kg (20–400). Weight the client logs at home (O3); no limit per day; the client can delete their own rows. Charted together with InBody weight, marked by source.
+
+`shopping_recipes` (user_id, recipe_id) and `shopping_checks` (user_id, food_id): the client's shopping list. The list is computed: distinct foods of the picked recipes' ingredients, grouped by section, no quantity sums.
+
+`guide_sections`: slug, sort_order, title, body (plain text, "- " lines = bullets), is_published. The in-app user guide (Más → Cómo usar DO EAT); admin-editable; seeded once, never overwritten by migrations.
+
+`polls` (group_id, question, closes_at, is_closed), `poll_options` (poll_id, label, sort_order), `poll_votes` (poll_id, user_id, option_id; PK poll+user): group polls (O4). A new poll notifies the group. Results never change the food list.
+
+`providers`: kind (`cocina`/`ejercicio`), name, description, phone, website, instagram, city, discount_text, logo_path (bucket `providers`), is_active, sort_order (O8).
 
 ## Notifications
 `notifications`: user_id, type, title, body, link, read_at. Created by triggers/server (new post in group, bot reply, new menu, upcoming session). Delivery channel → OQ-I1.

@@ -1,14 +1,14 @@
 -- Creates the first admin account, or turns an existing account into an admin.
 -- Run in Supabase → SQL Editor (runs as postgres, bypasses RLS). Safe to run again.
--- 1) Change v_email, v_name and v_password below. 2) Run. 3) Sign in at /login → you land on /admin.
+-- Preset to admin@doeat.com / 12345678 (dev). Change v_email, v_name and v_password for production, then run. Sign in at /login → you land on /admin.
 -- After the first admin exists, more admins can be made from the panel (Clientes → perfil → Rol).
 -- To promote an account that already exists, leave v_password as null: its password is not touched.
 
 do $$
 declare
-  v_email text := 'CAMBIA@ESTE-CORREO.com';
+  v_email text := 'admin@doeat.com';
   v_name text := 'Administrador';
-  v_password text := 'CAMBIA-ESTA-CONTRASENA';   -- min 8 characters; null = keep the current password
+  v_password text := '12345678';   -- DEV password, change before production; min 8 characters; null = keep the current password
   v_id uuid;
 begin
   if v_email like 'CAMBIA@%' then raise exception 'Cambia v_email antes de correr el script.'; end if;

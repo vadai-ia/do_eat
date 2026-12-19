@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --no-warnings --test scripts/food-list.test.mjs src/lib/food/validate.test.ts src/lib/auth-paths.test.ts",
+    "test": "node --experimental-strip-types --no-warnings --test scripts/food-list.test.mjs src/lib/food/validate.test.ts src/lib/auth-paths.test.ts src/lib/app/app.test.ts",
+    "test:db": "node scripts/test-db.mjs",
     "seed:foods": "node scripts/gen-food-seed.mjs"
   },
   "dependencies": {

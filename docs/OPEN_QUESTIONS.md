@@ -28,7 +28,7 @@ How a line is split into separate seed rows changes what gets validated. Propose
 - **C1.** Can a client belong to more than one group?
 - **C2.** Sessions: online (link), in person (address), or both? Are there sessions for individual clients without a group?
 - **C3.** Wall bot: should it reply to **every** post, only when mentioned, or only posts with a photo? Does it look at photos (vision, costs more)? Do bot replies count toward the user's daily AI limit?
-- **C4.** Reactions/likes on posts: wanted? Can admins delete posts and comments (moderation)? Can users report posts?
+- **C4.** ✅ (2026-12-18, Diego) No likes. Authors delete their own posts and comments, the admin can hide any, and members can report a post to the admin. "Qué comí" is picked from the day's official list and a post that breaks the rules is **blocked**. 1 photo per post. A new post notifies every other active member of the group (2026-12-18).
 - **C5.** When a user is deactivated, should their wall posts stay visible to the group? *Proposal: stay visible, name shown as "Ex-miembro" (data kept).*
 
 ## D. Community (blocks Phase 9)
@@ -110,12 +110,12 @@ The client confirmed **WhatsApp** as an admin menu item (answers part of L2). `/
 ## O. Client requests from the 2026-12-09 demo
 - **O1.** Group first: does every new client have to start in a group, or can they buy Individual directly? Can they go back from Individual to Group? (relates to B5)
 - **O2.** Individual "bigger food list": **conflicts with golden rule 2** (only `FOOD_LIST.md`). Who provides the extended list, and does it still follow A/B days? The menu is now **weekly** (F6 said every 2 weeks): confirm. Is it a full weekly menu or one recipe per week? Who reviews it before it is sent?
-- **O3.** Client self-logged weight: weight only, or also % fat/measurements? Shown separately from admin InBody entries (less reliable)?
-- **O4.** ✅ (2026-12-09) Food voting: the admin creates the options, members vote on which they want. Open: per group or global? Do options have to come from the official food list (A/B check)?
+- **O3.** ✅ (2026-12-18, Diego) Weight only (kg), no limit on how often, the client can delete their own entries. Shown in the same weight chart as InBody, marked by source (InBody solid, at home dashed). Admin sees them in the client profile.
+- **O4.** ✅ (2026-12-09) Food voting: the admin creates the options, members vote on which they want. Decided 2026-12-18 (Diego): polls **per group**, free-text options written by the admin (e.g. which recipe to publish next), one vote per member, changeable while open. Winning a poll never adds anything to the official food list: the admin decides afterwards. Still to confirm with the client that this matches "negociar qué quieren comer".
 - **O5.** ✅ (2026-12-09) Plans are **6, 9 and 12 weeks** (they replace "Programa 6 semanas"/"Mantenimiento"). Still open: price in MXN of each, one-time or installments, group vs individual price, and what happens when a program ends.
 - **O6.** ✅ (2026-12-09) Health data is **never** sold or shared. The privacy notice must state explicitly that weights, InBody and other data are not resold or transferred to third parties. Text still to be written/reviewed by a lawyer (J2).
 - **O7.** ✅ (2026-12-09) For now the client **types the product data** (ingredients, protein, calories); no photo/vision yet. Open: yes/no criteria (examples from Rudy/Vero), and whether it counts toward the daily AI limit.
-- **O8.** Providers (kitchen, exercise): just a directory with contact info, or bookings/payments/commissions? Who manages the list?
+- **O8.** Providers (kitchen, exercise): just a directory with contact info, or bookings/payments/commissions? Who manages the list? *Built 2026-12-18 (Diego) as a directory only, managed by the admin: name, type, description, WhatsApp/phone, website, Instagram, city, DO EAT discount text, logo. Bookings/payments/commissions: still open with the client.*
 - **O9.** ✅ (2026-12-09) No product prices. The client sets a **minimum and maximum budget** and gets recommendations. Open: whether the AI searches the internet for current prices (Claude web search tool: more cost per request, results not guaranteed) or recommends without prices; what "electrodomésticos" covers.
 - **O10.** Provisional (2026-12-09): affiliate discount **20%** for now, as an example value (admin-editable). Open: applies to the next program only, cap per person, when a referral counts (paid signup?), gamification points (D1–D3).
 - **O11.** WhatsApp: Twilio instead of Whaapy (N1)? Who buys the number and owns the Meta Business account?

@@ -43,7 +43,7 @@ AI output is validated against FOOD_LIST.md, with day-specific exceptions enforc
 6. **Materials** — guides/PDFs from the admin.
 7. **My Progress** — InBody history with the admin's manual interpretation.
 
-**Client navigation (confirmed by the client, 2026-12-07).** Seven sections, in this order: Inicio, Mi grupo, Comunidad y retos, Ask Rudy/Vero, Recetas, Materiales, Mi progreso. Mobile bottom bar: Inicio, Mi grupo, Ask Rudy/Vero, Recetas, Más. "Más" holds Comunidad y retos, Materiales and Mi progreso. Routes: `/inicio`, `/grupo`, `/comunidad`, `/ask`, `/recetas` (+ `/recetas/[id]`), `/materiales`, `/progreso`, `/mas`. `/` sends admins to `/admin` and clients to `/inicio`; no access → `/sin-acceso`.
+**Client navigation (confirmed by the client, 2026-12-07).** Seven sections, in this order: Inicio, Mi grupo, Comunidad y retos, Ask Rudy/Vero, Recetas, Materiales, Mi progreso. Mobile bottom bar: Inicio, Mi grupo, Ask Rudy/Vero, Recetas, Más. "Más" holds Comunidad y retos, Materiales and Mi progreso, plus extra links that are not navigation sections: Lista del súper (`/recetas/super`), Proveedores (`/mas/proveedores`) and Cómo usar DO EAT (`/mas/guia`) (2026-12-18). Routes: `/inicio`, `/grupo`, `/comunidad`, `/ask`, `/recetas` (+ `/recetas/[id]`), `/materiales`, `/progreso`, `/mas`. `/` sends admins to `/admin` and clients to `/inicio`; no access → `/sin-acceso`.
 
 ## 6. Admin modules
 Users (active/inactive, never hard-delete), client profiles, groups, sessions, food list, recipes, materials, challenges/rewards, InBody entries, persona examples, plans/subscriptions.
